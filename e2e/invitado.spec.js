@@ -13,6 +13,10 @@ async function verificarAgregarEnTodoElAncho(page) {
 test('INVITADO · explora catálogo, filtros, categorías, ofertas y detalle', async ({ page }, testInfo) => {
     await page.goto(RUTAS.catalogo);
     await expect(page.getByText('2 productos encontrados')).toBeVisible();
+    await expect(page.getByText('Stock disponible: 4', { exact: true })).toBeVisible();
+    const filtro = page.getByRole('article').filter({ has: page.getByRole('heading', { name: FILTRO, exact: true }) });
+    await expect(filtro.getByText('Últimas unidades', { exact: true })).toBeVisible();
+    await expect(filtro.getByText('Stock disponible: 1', { exact: true })).toBeVisible();
     await verificarAgregarEnTodoElAncho(page);
     await page.getByLabel('Ordenar productos').selectOption('precio-menor');
     const productos = page.getByRole('heading', { name: /Aceite de prueba|Filtro de prueba/ });
@@ -32,8 +36,10 @@ test('INVITADO · explora catálogo, filtros, categorías, ofertas y detalle', a
     const nav = page.getByRole('navigation');
     await nav.getByRole('link', { name: 'Categorías' }).click();
     await expect(page.getByRole('heading', { name: 'TEST-Aceites', level: 2 })).toBeVisible();
+    await expect(page.getByText('Stock disponible: 4', { exact: true })).toBeVisible();
     await nav.getByRole('link', { name: 'Ofertas' }).click();
     await expect(page.getByText(ACEITE, { exact: true })).toBeVisible();
+    await expect(page.getByText('Stock disponible: 4', { exact: true })).toBeVisible();
     await expect(page.getByText(FILTRO, { exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: ACEITE, exact: true }).click();
     await expect(page.getByRole('heading', { name: ACEITE })).toBeVisible();
@@ -78,9 +84,11 @@ test('INVITADO · pagina 50 productos y carga las imágenes del catálogo y su r
     await expect.poll(() => imagenAgotado.evaluate((imagen) => imagen.naturalWidth)).toBeGreaterThan(0);
     const tarjeta = page.locator('.card').filter({ has: imagenAgotado });
     await expect(tarjeta.getByText('Agotado', { exact: true })).toBeVisible();
+    await expect(tarjeta.getByText('Stock disponible: 0', { exact: true })).toBeVisible();
     await expect(tarjeta.getByRole('button', { name: /al carrito/ })).toBeDisabled();
     await tarjeta.getByRole('link', { name: agotado.nombre, exact: true }).click();
     await expect(page.getByRole('heading', { name: agotado.nombre })).toBeVisible();
+    await expect(page.getByText('Stock disponible: 0', { exact: true })).toBeVisible();
     await expect(imagenAgotado).toHaveAttribute('src', '/images/producto-sin-imagen.webp');
     await expect.poll(() => imagenAgotado.evaluate((imagen) => imagen.naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole('button', { name: 'Agregar al carrito' })).toBeDisabled();
@@ -133,14 +141,17 @@ test('INVITADO · usa el menú móvil y agrega varias unidades sin mover el inve
     await verificarAgregarEnTodoElAncho(page);
     await page.getByRole('link', { name: 'Ver imagen y detalle de ' + ACEITE, exact: true }).click();
     await expect(page.getByRole('heading', { name: ACEITE })).toBeVisible();
-    await expect(page.getByText(/Stock disponible:/)).toHaveCount(0);
-    await page.getByRole('spinbutton', { name: 'Cantidad' }).fill('5');
+    const cantidad = page.getByRole('spinbutton', { name: 'Cantidad' });
+    await expect(page.getByText('Stock disponible: 4', { exact: true })).toBeVisible();
+    await cantidad.fill('5');
     await expect(page.getByRole('alert')).toContainText('No puedes agregar más unidades');
-    await expect(page.getByRole('spinbutton', { name: 'Cantidad' })).toHaveValue('1');
+    await expect(cantidad).toHaveValue('1');
     await page.getByRole('button', { name: 'Aumentar cantidad de ' + ACEITE }).click();
     await page.getByRole('button', { name: 'Agregar al carrito' }).click();
     const aviso = page.getByRole('status').filter({ hasText: 'Agregado al carrito' });
     await expect(aviso).toContainText(ACEITE + ' × 2');
+    await expect(cantidad).toHaveAttribute('max', '2');
+    await expect(page.getByText('Stock disponible: 4', { exact: true })).toBeVisible();
     await aviso.getByRole('link', { name: 'Ver carrito' }).click();
     await expect(page.getByText('Cantidad total: 2')).toBeVisible();
     const sumar = page.getByRole('button', { name: 'Aumentar cantidad de ' + ACEITE });
@@ -196,6 +207,10 @@ test('INVITADO · valida confirmación de contraseña y crea una cuenta simulada
 
 test('INVITADO · compra local con rechazo simulado y acceso a boleta de invitado', async ({ page, api }, testInfo) => {
     await page.goto('/');
+    const destacado = page.getByRole('article').filter({
+        has: page.getByRole('heading', { name: 'Aceite Sintético 5W-30', exact: true })
+    });
+    await expect(destacado.getByText('Stock disponible: 24', { exact: true })).toBeVisible();
     const inicio = page.getByPlaceholder('Busca repuestos, aceites, accesorios...');
     await inicio.fill('Aceite Sintético');
     await inicio.press('Enter');

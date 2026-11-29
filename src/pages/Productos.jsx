@@ -18,7 +18,7 @@ export default function Productos() {
     const rol = usuario?.rol;
     const conectado = Boolean(catalogo);
     const vendedor = conectado && rol === 'VENDEDOR';
-    const mostrarStock = !conectado || ['ADMIN', 'VENDEDOR'].includes(rol);
+    const usarEtiquetaInterna = !conectado || ['ADMIN', 'VENDEDOR'].includes(rol);
     const rutaProductos = conectado ? RUTA_CATALOGO_CONECTADO : '/productos';
     const productos = conectado ? catalogo.productos : obtenerProductos();
     const categorias = conectado ? catalogo.categorias : obtenerCategorias();
@@ -171,7 +171,7 @@ export default function Productos() {
                         ? 'El catálogo está vacío.' : 'No se encontraron productos con los filtros seleccionados.'}</p> : (
                         <div className="producto-grid">
                             {visibles.map((producto) => <ProductoTarjeta key={producto.id} producto={producto}
-                                ruta={rutaProductos + '/' + producto.id} precioFinal={precio(producto)} mostrarStock={mostrarStock}
+                                ruta={rutaProductos + '/' + producto.id} precioFinal={precio(producto)} usarEtiquetaInterna={usarEtiquetaInterna}
                                 bloqueado={conectado && Boolean(remoto.intento)} agregar={vendedor ? undefined : () => agregar(producto)} />)}
                         </div>
                     )}

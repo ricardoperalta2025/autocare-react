@@ -11,7 +11,7 @@ export default function Destacados() {
         </header>
         {productos.length ? <div className="producto-grid">{productos.map((producto) =>
             <ProductoTarjeta key={producto.id} producto={producto} ruta={'/productos/' + producto.id}
-                precioFinal={obtenerPrecioFinalProducto(producto)} mostrarStock />
+                precioFinal={obtenerPrecioFinalProducto(producto)} usarEtiquetaInterna />
         )}</div> : <p className="tienda-vacio">No existen productos disponibles.</p>}
     </section>;
 }

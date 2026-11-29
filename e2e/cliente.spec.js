@@ -47,6 +47,7 @@ test('CLIENTE · rechaza credenciales incorrectas y permite cerrar sesión', asy
 
 test('CLIENTE · compra con despacho y consulta el comprobante histórico', async ({ page, api }, testInfo) => {
     await prepararCompra(page);
+    expect(api.productos.find((producto) => producto.id === IDS.aceite).stock).toBe(4);
     await page.getByRole('button', { name: 'Confirmar compra' }).click();
     await expect(page.getByRole('heading', { name: 'Orden confirmada' })).toBeVisible();
     expect(api.compras).toHaveLength(1);
@@ -63,6 +64,10 @@ test('CLIENTE · compra con despacho y consulta el comprobante histórico', asyn
     await expect(page.getByRole('link', { name: 'Orden ' + api.compras[0].clave })).toBeVisible();
     await page.getByRole('link', { name: 'Carrito', exact: true }).click();
     await expect(page.getByText('Tu carrito está vacío')).toBeVisible();
+    await page.getByRole('navigation').getByRole('link', { name: 'Productos', exact: true }).click();
+    const tarjeta = page.getByRole('article').filter({ has: page.getByRole('heading', { name: ACEITE, exact: true }) });
+    await expect(tarjeta.getByText('Últimas unidades', { exact: true })).toBeVisible();
+    await expect(tarjeta.getByText('Stock disponible: 2', { exact: true })).toBeVisible();
 });
 
 test('CLIENTE · reintenta con la misma clave y el mismo despacho', async ({ page, api }) => {
@@ -87,6 +92,7 @@ test('CLIENTE · conserva el carrito si el servidor rechaza el stock', async ({ 
     await expect(page.getByRole('alert')).toContainText('Stock insuficiente para la cantidad solicitada.');
     await expect(page.getByRole('link', { name: 'Ver comprobante' })).toHaveCount(0);
     expect(api.ordenes).toHaveLength(2);
+    expect(api.productos.find((producto) => producto.id === IDS.aceite).stock).toBe(4);
     await page.getByRole('link', { name: 'Carrito', exact: true }).click();
     await expect(page.getByText('Cantidad total: 2')).toBeVisible();
 });

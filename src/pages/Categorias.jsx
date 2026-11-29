@@ -47,7 +47,7 @@ export default function Categorias() {
         {filtrados.length ? <div className="producto-grid">
             {filtrados.map((producto) => <ProductoTarjeta key={producto.id} producto={producto} ruta={ruta + '/' + producto.id}
                 precioFinal={conectado ? producto.precioFinal : obtenerPrecioFinalProducto(producto)}
-                mostrarStock={!conectado || ['ADMIN', 'VENDEDOR'].includes(rol)} />)}
+                usarEtiquetaInterna={!conectado || ['ADMIN', 'VENDEDOR'].includes(rol)} />)}
         </div> : <p className="tienda-vacio">No existen productos disponibles en esta categoría.</p>}
     </main>;
 }

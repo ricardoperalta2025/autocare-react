@@ -210,9 +210,11 @@ describe('Catálogo conectado', () => {
         const imagen = await screen.findByRole('img', { name: agotado.nombre });
         const tarjeta = within(imagen.closest('.card'));
         expect(tarjeta.getByText('Agotado')).toBeTruthy();
+        expect(tarjeta.getByText('Stock disponible: 0')).toBeTruthy();
         expect(tarjeta.queryByText('Últimas unidades')).toBeNull();
         expect(tarjeta.getByRole('button', { name: /al carrito/ }).disabled).toBeTrue();
         expect(screen.getByText('Últimas unidades')).toBeTruthy();
+        expect(screen.getByText('Stock disponible: 2')).toBeTruthy();
         expect(screen.getByRole('button', { name: `Agregar ${critico.nombre} al carrito` }).disabled).toBeFalse();
         expect(screen.getByRole('img', { name: critico.nombre }).getAttribute('src')).toBe(IMAGEN_PRODUCTO_ALTERNATIVA);
         fireEvent.error(imagen);
@@ -227,6 +229,7 @@ describe('Catálogo conectado', () => {
         fireEvent.error(imagenDetalle);
         expect(imagenDetalle.getAttribute('src')).toBe(IMAGEN_PRODUCTO_ALTERNATIVA);
         expect(screen.getByText('Agotado')).toBeTruthy();
+        expect(screen.getByText('Stock disponible: 0')).toBeTruthy();
         expect(screen.queryByText('Últimas unidades')).toBeNull();
         expect(screen.getByRole('button', { name: 'Agregar al carrito' }).disabled).toBeTrue();
     });
@@ -263,8 +266,9 @@ describe('Catálogo conectado', () => {
 
         expect(screen.getByRole('heading', { name: producto.nombre })).toBeTruthy();
         expect(screen.getByRole('img', { name: producto.nombre }).getAttribute('src')).toBe(producto.imagen);
-        expect(screen.queryByText(/Stock disponible:/)).toBeNull();
+        expect(screen.getByText(`Stock disponible: ${producto.stock}`)).toBeTruthy();
         expect(screen.getByText('Disponible')).toBeTruthy();
+        expect(screen.getByRole('spinbutton', { name: 'Cantidad' }).getAttribute('max')).toBe(String(producto.stock - 1));
         fireEvent.click(screen.getByRole('button', { name: 'Agregar al carrito' }));
         expect(JSON.parse(localStorage.getItem('carritoAutoCare'))).toEqual(carritoLocal);
         expect(JSON.parse(localStorage.getItem('carritoConectadoAutoCare')).carrito).toEqual([
@@ -285,11 +289,13 @@ describe('Catálogo conectado', () => {
         fireEvent.click(within(categoria.parentElement).getByRole('button', { name: 'Ver productos' }));
         expect(screen.getByRole('link', { name: productosApi[2].nombre, exact: true }).getAttribute('href'))
             .toBe(`${RUTA_CATALOGO_CONECTADO}/${productosApi[2].id}`);
+        expect(screen.getByText(`Stock disponible: ${productosApi[2].stock}`)).toBeTruthy();
 
         fireEvent.click(navegacion.getByRole('link', { name: 'Ofertas' }));
         expect(screen.getByRole('heading', { name: 'Ofertas' })).toBeTruthy();
         expect(screen.queryByText(productosApi[2].nombre)).toBeNull();
         expect(screen.getAllByRole('link', { name: /^Ver imagen y detalle de / }).length).toBe(3);
+        expect(screen.getByText(`Stock disponible: ${productosApi[0].stock}`)).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'Ver producto', exact: true })).toBeNull();
         expect(fetchSimulado.calls.count()).toBe(2);
     });

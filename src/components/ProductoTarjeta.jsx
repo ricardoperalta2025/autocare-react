@@ -4,7 +4,7 @@ import StockProducto from './StockProducto.jsx';
 
 const pesos = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
 
-export default function ProductoTarjeta({ producto, ruta, precioFinal, mostrarStock, agregar, bloqueado }) {
+export default function ProductoTarjeta({ producto, ruta, precioFinal, usarEtiquetaInterna, agregar, bloqueado }) {
     const oferta = productoEstaEnOferta(producto);
 
     return <article className="card producto-tarjeta h-100">
@@ -25,7 +25,7 @@ export default function ProductoTarjeta({ producto, ruta, precioFinal, mostrarSt
                     <strong>{pesos.format(precioFinal)}</strong>
                     {oferta && <del>{pesos.format(producto.precio)}</del>}
                 </div>
-                <StockProducto producto={producto} mostrarStock={mostrarStock} />
+                <StockProducto producto={producto} usarEtiquetaInterna={usarEtiquetaInterna} />
                 {agregar && <button type="button" className="btn btn-danger producto-agregar w-100"
                     disabled={bloqueado || producto.stock < 1}
                     aria-label={'Agregar ' + producto.nombre + ' al carrito'} onClick={agregar}>

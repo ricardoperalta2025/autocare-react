@@ -32,7 +32,7 @@ function FichaProducto({ producto, conectado, ruta }) {
     const remoto = useCarritoConectado();
     const rol = useSesionConectada().usuario?.rol;
     const vendedor = conectado && rol === 'VENDEDOR';
-    const mostrarStock = !conectado || ['ADMIN', 'VENDEDOR'].includes(rol);
+    const usarEtiquetaInterna = !conectado || ['ADMIN', 'VENDEDOR'].includes(rol);
     const [cantidad, setCantidad] = useState(1);
     const [advertencia, setAdvertencia] = useState('');
     const [aviso, setAviso] = useState(null);
@@ -71,7 +71,7 @@ function FichaProducto({ producto, conectado, ruta }) {
                     <p className="tienda-etiqueta"><span /> {producto.categoria}</p>
                     <h1>{producto.nombre}</h1>
                     <p className="text-body-secondary">Código {producto.codigo}</p>
-                    <StockProducto producto={producto} mostrarStock={mostrarStock} />
+                    <StockProducto producto={producto} usarEtiquetaInterna={usarEtiquetaInterna} />
                     <div className="ficha-precios">
                         <strong>{pesos.format(precioFinal)}</strong>
                         {oferta && <><del>{pesos.format(producto.precio)}</del><span className="producto-oferta">-{producto.descuento}%</span></>}
