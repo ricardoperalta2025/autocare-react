@@ -1,9 +1,19 @@
 import { capturar, expect, test } from './api-simulada.js';
 import { ACEITE, CLAVE_FICTICIA, CUENTAS, ENTREGA, FILTRO, IDS, RUTAS } from './datos.js';
 
+async function verificarAgregarEnTodoElAncho(page) {
+    const tarjeta = page.getByRole('article').filter({ has: page.getByRole('heading', { name: ACEITE, exact: true }) });
+    const agregar = tarjeta.getByRole('button', { name: 'Agregar ' + ACEITE + ' al carrito' });
+    await expect(agregar).toBeEnabled();
+    await expect(tarjeta.getByRole('link', { name: 'Ver detalle', exact: true })).toHaveCount(0);
+    expect(await agregar.evaluate((boton) =>
+        Math.abs(boton.offsetWidth - boton.parentElement.clientWidth))).toBeLessThanOrEqual(1);
+}
+
 test('INVITADO · explora catálogo, filtros, categorías, ofertas y detalle', async ({ page }, testInfo) => {
     await page.goto(RUTAS.catalogo);
     await expect(page.getByText('2 productos encontrados')).toBeVisible();
+    await verificarAgregarEnTodoElAncho(page);
     await page.getByLabel('Ordenar productos').selectOption('precio-menor');
     const productos = page.getByRole('heading', { name: /Aceite de prueba|Filtro de prueba/ });
     await expect(productos).toHaveText([FILTRO, ACEITE]);
@@ -25,7 +35,7 @@ test('INVITADO · explora catálogo, filtros, categorías, ofertas y detalle', a
     await nav.getByRole('link', { name: 'Ofertas' }).click();
     await expect(page.getByText(ACEITE, { exact: true })).toBeVisible();
     await expect(page.getByText(FILTRO, { exact: true })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Ver producto' }).click();
+    await page.getByRole('link', { name: ACEITE, exact: true }).click();
     await expect(page.getByRole('heading', { name: ACEITE })).toBeVisible();
     await expect(page.getByText('Aceite sintético para motor')).toBeVisible();
 });
@@ -53,7 +63,7 @@ test('INVITADO · pagina 50 productos y carga las imágenes del catálogo y su r
     await imagenes.evaluateAll((elementos) => Promise.all(elementos.map((imagen) => imagen.decode())));
     await expect(imagenes.first()).toHaveAttribute('src', productos[0].imagen);
     const primeraTarjeta = page.locator('.card').filter({ has: page.getByRole('img', { name: productos[0].nombre, exact: true }) });
-    await primeraTarjeta.getByRole('link', { name: 'Ver detalle' }).click();
+    await primeraTarjeta.getByRole('link', { name: 'Ver imagen y detalle de ' + productos[0].nombre, exact: true }).click();
     const imagenDetalleValida = page.getByRole('img', { name: productos[0].nombre, exact: true });
     await expect(imagenDetalleValida).toHaveAttribute('src', productos[0].imagen);
     expect(await imagenDetalleValida.evaluate((imagen) => imagen.decode().then(() => imagen.naturalWidth))).toBeGreaterThan(0);
@@ -69,7 +79,7 @@ test('INVITADO · pagina 50 productos y carga las imágenes del catálogo y su r
     const tarjeta = page.locator('.card').filter({ has: imagenAgotado });
     await expect(tarjeta.getByText('Agotado', { exact: true })).toBeVisible();
     await expect(tarjeta.getByRole('button', { name: /al carrito/ })).toBeDisabled();
-    await tarjeta.getByRole('link', { name: 'Ver detalle' }).click();
+    await tarjeta.getByRole('link', { name: agotado.nombre, exact: true }).click();
     await expect(page.getByRole('heading', { name: agotado.nombre })).toBeVisible();
     await expect(imagenAgotado).toHaveAttribute('src', '/images/producto-sin-imagen.webp');
     await expect.poll(() => imagenAgotado.evaluate((imagen) => imagen.naturalWidth)).toBeGreaterThan(0);
@@ -96,7 +106,7 @@ test('INVITADO · abre una foto por SKU y pasa al respaldo de categoría si fall
     expect(await imagen.evaluate((elemento) => elemento.decode().then(() => elemento.naturalWidth))).toBeGreaterThan(0);
     await page.getByRole('link', { name: 'Ofertas' }).click();
     await expect(imagen).toHaveAttribute('src', foto);
-    await page.getByRole('link', { name: 'Ver producto' }).click();
+    await page.getByRole('link', { name: 'Ver imagen y detalle de ' + producto.nombre, exact: true }).click();
     await expect(page.getByText('Imagen referencial', { exact: true })).toBeVisible();
 
     await page.route('**' + foto, (ruta) => ruta.fulfill({ status: 404, body: 'Imagen no encontrada' }));
@@ -120,6 +130,7 @@ test('INVITADO · usa el menú móvil y agrega varias unidades sin mover el inve
     await expect(nav.getByRole('link', { name: 'Categorías' })).toBeVisible();
     await nav.getByRole('link', { name: 'Productos', exact: true }).click();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await verificarAgregarEnTodoElAncho(page);
     await page.getByRole('link', { name: 'Ver imagen y detalle de ' + ACEITE, exact: true }).click();
     await expect(page.getByRole('heading', { name: ACEITE })).toBeVisible();
     await expect(page.getByText(/Stock disponible:/)).toHaveCount(0);
@@ -190,7 +201,7 @@ test('INVITADO · compra local con rechazo simulado y acceso a boleta de invitad
     await inicio.press('Enter');
     await expect(page.getByText('Aceite Sintético 5W-30', { exact: true })).toBeVisible();
     await expect(page.getByText('Kit Detailing Básico', { exact: true })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Ver detalle' }).click();
+    await page.getByRole('link', { name: 'Aceite Sintético 5W-30', exact: true }).click();
     await page.getByRole('button', { name: /agregar al carrito/i }).click();
     await page.getByRole('navigation').locator('a[href="/carrito"]').click();
     await page.getByRole('link', { name: 'Continuar al checkout' }).click();

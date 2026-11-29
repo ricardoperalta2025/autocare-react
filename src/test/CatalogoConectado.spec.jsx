@@ -143,7 +143,7 @@ describe('Catálogo conectado', () => {
         simularCatalogo(fetchSimulado, crearProductosPaginados());
         renderizar();
         await screen.findByText('Mostrando 1–9 de 50 productos');
-        expect(screen.getAllByRole('link', { name: 'Ver detalle' }).length).toBe(9);
+        expect(screen.getAllByRole('link', { name: /^Ver imagen y detalle de / }).length).toBe(9);
 
         const navegacion = within(screen.getByRole('navigation', { name: 'Paginación del catálogo' }));
         const anterior = navegacion.getByRole('button', { name: 'Anterior' });
@@ -154,7 +154,7 @@ describe('Catálogo conectado', () => {
         expect(navegacion.getByRole('button', { name: 'Página 2' }).getAttribute('aria-current')).toBe('page');
         fireEvent.click(navegacion.getByRole('button', { name: 'Página 6' }));
         expect(screen.getByText('Mostrando 46–50 de 50 productos')).toBeTruthy();
-        expect(screen.getAllByRole('link', { name: 'Ver detalle' }).length).toBe(5);
+        expect(screen.getAllByRole('link', { name: /^Ver imagen y detalle de / }).length).toBe(5);
         expect(siguiente.disabled).toBeTrue();
         fireEvent.click(anterior);
         expect(screen.getByText('Mostrando 37–45 de 50 productos')).toBeTruthy();
@@ -194,7 +194,7 @@ describe('Catálogo conectado', () => {
         expect(screen.getByText('Mostrando 1–11 de 11 productos')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
         fireEvent.change(tamano, { target: { value: '30' } });
-        expect(screen.getAllByRole('link', { name: 'Ver detalle' }).length).toBe(30);
+        expect(screen.getAllByRole('link', { name: /^Ver imagen y detalle de / }).length).toBe(30);
         fireEvent.change(tamano, { target: { value: 'todos' } });
         expect(screen.getByText('Mostrando 1–50 de 50 productos')).toBeTruthy();
         expect(screen.queryByRole('navigation', { name: 'Paginación del catálogo' })).toBeNull();
@@ -220,7 +220,8 @@ describe('Catálogo conectado', () => {
         fireEvent.error(imagen);
         expect(imagen.getAttribute('src')).toBe(IMAGEN_PRODUCTO_ALTERNATIVA);
 
-        fireEvent.click(tarjeta.getByRole('link', { name: 'Ver detalle' }));
+        expect(tarjeta.queryByRole('link', { name: 'Ver detalle', exact: true })).toBeNull();
+        fireEvent.click(tarjeta.getByRole('link', { name: agotado.nombre, exact: true }));
         const imagenDetalle = screen.getByRole('img', { name: agotado.nombre });
         expect(imagenDetalle.getAttribute('src')).toBe(agotado.imagen);
         fireEvent.error(imagenDetalle);
@@ -256,7 +257,7 @@ describe('Catálogo conectado', () => {
 
         const [producto] = productosApi;
         fireEvent.click(screen.getByRole('button', { name: `Agregar ${producto.nombre} al carrito` }));
-        const enlace = screen.getAllByRole('link', { name: 'Ver detalle' })[0];
+        const enlace = screen.getByRole('link', { name: 'Ver imagen y detalle de ' + producto.nombre, exact: true });
         expect(enlace.getAttribute('href')).toBe(`${RUTA_CATALOGO_CONECTADO}/${producto.id}`);
         fireEvent.click(enlace);
 
@@ -282,13 +283,14 @@ describe('Catálogo conectado', () => {
         expect(screen.getByRole('heading', { name: 'Categorías' })).toBeTruthy();
         const categoria = screen.getByRole('heading', { name: categoriasApi[2].nombre });
         fireEvent.click(within(categoria.parentElement).getByRole('button', { name: 'Ver productos' }));
-        expect(screen.getByRole('link', { name: 'Ver detalle' }).getAttribute('href'))
+        expect(screen.getByRole('link', { name: productosApi[2].nombre, exact: true }).getAttribute('href'))
             .toBe(`${RUTA_CATALOGO_CONECTADO}/${productosApi[2].id}`);
 
         fireEvent.click(navegacion.getByRole('link', { name: 'Ofertas' }));
         expect(screen.getByRole('heading', { name: 'Ofertas' })).toBeTruthy();
         expect(screen.queryByText(productosApi[2].nombre)).toBeNull();
-        expect(screen.getAllByRole('link', { name: 'Ver producto' }).length).toBe(3);
+        expect(screen.getAllByRole('link', { name: /^Ver imagen y detalle de / }).length).toBe(3);
+        expect(screen.queryByRole('link', { name: 'Ver producto', exact: true })).toBeNull();
         expect(fetchSimulado.calls.count()).toBe(2);
     });
 
@@ -359,7 +361,7 @@ describe('Catálogo conectado', () => {
         renderizar('/productos');
         expect(screen.getByRole('link', { name: 'Ir a la tienda' }).getAttribute('href'))
             .toBe(RUTA_CATALOGO_CONECTADO);
-        fireEvent.click(screen.getAllByRole('link', { name: 'Ver detalle' })[0]);
+        fireEvent.click(screen.getByRole('link', { name: productosLocales[0].nombre, exact: true }));
         fireEvent.click(screen.getByRole('button', { name: 'Agregar al carrito' }));
 
         expect(JSON.parse(localStorage.getItem('carritoAutoCare'))[0]).toEqual(jasmine.objectContaining({

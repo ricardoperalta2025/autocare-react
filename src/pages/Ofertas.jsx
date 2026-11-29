@@ -13,7 +13,7 @@ export default function Ofertas() {
         {ofertas.length ? <div className="producto-grid">
             {ofertas.map((producto) => <ProductoTarjeta key={producto.id} producto={producto}
                 ruta={ruta + '/' + producto.id} precioFinal={catalogo ? producto.precioFinal : obtenerPrecioFinalProducto(producto)}
-                etiquetaDetalle="Ver producto" mostrarStock={!catalogo || ['ADMIN', 'VENDEDOR'].includes(rol)} />)}
+                mostrarStock={!catalogo || ['ADMIN', 'VENDEDOR'].includes(rol)} />)}
         </div> : <p className="tienda-vacio">Actualmente no existen productos en oferta.</p>}
     </main>;
 }

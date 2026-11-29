@@ -74,7 +74,7 @@ describe('Navegación del vendedor conectado', () => {
 
     it('permite consultar el detalle de un producto y volver al listado conectado con el logo', async () => {
         montar(RUTA_CATALOGO_CONECTADO);
-        const detalle = await screen.findByRole('link', { name: 'Ver detalle' });
+        const detalle = await screen.findByRole('link', { name: producto.nombre, exact: true });
         fireEvent.click(detalle);
         expect(await screen.findByRole('heading', { name: producto.nombre })).toBeTruthy();
         expect(window.location.pathname).toBe(`${RUTA_CATALOGO_CONECTADO}/${producto.id}`);

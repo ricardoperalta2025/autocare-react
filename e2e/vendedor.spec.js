@@ -15,6 +15,7 @@ test('VENDEDOR · consulta órdenes y productos sin acciones de compra ni datos 
 
     await nav.getByRole('link', { name: 'Productos' }).click();
     await expect(page.getByText(ACEITE, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /agregar.*carrito/i })).toHaveCount(0);
     await page.getByRole('link', { name: ACEITE, exact: true }).click();
     await expect(page.getByRole('heading', { name: ACEITE })).toBeVisible();
     await expect(page.getByText('Stock disponible: 4')).toBeVisible();
