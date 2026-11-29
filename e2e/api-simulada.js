@@ -84,7 +84,10 @@ function autenticar(datos, accion, metodo, cuenta, cuerpo) {
     }
     if (accion !== 'registro') throw new Error('Acción de autenticación inesperada');
     if (datos.cuentas.some((usuario) => usuario.correo === cuerpo.correo)) return problema(409, 'Correo duplicado.');
-    const usuario = { id: IDS.cuentaNueva, nombre: cuerpo.nombre, correo: cuerpo.correo, rol: 'CLIENTE' };
+    const cliente = { id: IDS.cuentaNueva, nombre: cuerpo.nombre, apellido: cuerpo.apellido ?? '', correo: cuerpo.correo };
+    datos.clientes.push(cliente);
+    const usuario = { id: cliente.id, nombre: [cliente.nombre, cliente.apellido].filter(Boolean).join(' '),
+        correo: cliente.correo, rol: 'CLIENTE' };
     datos.cuentas.push(usuario);
     return ok(usuario, 201);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorApi } from '../services/api.js';
 import { authApi, crearClienteAuth, validarIdentidad } from '../services/authApi.js';
-import { pruebaAuthActiva } from '../services/authConfiguracion.js';
+import { navegadorLocal, pruebaAuthActiva } from '../services/authConfiguracion.js';
 import { consultarConfiguracionRailway, MODO_RAILWAY } from '../services/configuracionRailway.js';
 import { CLAVE_SESION_CONECTADA, SesionConectadaContext } from './sesionConectada.js';
 
@@ -14,10 +14,13 @@ function leerSesion() {
     }
 }
 
-const clienteRailway = crearClienteAuth({ habilitado: true });
+const clienteConectado = crearClienteAuth({ habilitado: true });
+const MODO_LOCAL_CONECTADO = typeof __AUTOCARE_LOCAL_CONECTADO__ !== 'undefined' && __AUTOCARE_LOCAL_CONECTADO__;
 
 export default function SesionConectadaProvider({ children, demostracion = MODO_RAILWAY,
-    api = demostracion ? clienteRailway : authApi, habilitado = demostracion || pruebaAuthActiva() }) {
+    localConectado = MODO_LOCAL_CONECTADO,
+    habilitado = demostracion || (localConectado && navegadorLocal()) || pruebaAuthActiva(),
+    api = demostracion || (localConectado && habilitado) ? clienteConectado : authApi }) {
     const [sesion, setSesion] = useState(leerSesion);
     const [usuario, setUsuario] = useState(null);
     const [error, setError] = useState('');
@@ -132,14 +135,15 @@ export default function SesionConectadaProvider({ children, demostracion = MODO_
     }, [cerrarSesion]);
 
     const estado = usuario ? 'autenticada' : sesion ? (error ? 'error' : 'verificando') : 'anonima';
-    const registroHabilitado = habilitado && (!demostracion || configuracion?.registro === true);
+    const registroHabilitado = habilitado && (demostracion ? configuracion?.registro === true :
+        !localConectado || pruebaAuthActiva());
     const escriturasHabilitadas = demostracion && configuracion?.escrituras === true;
     async function registrar(datos) {
         if (!registroHabilitado) throw new Error('El registro conectado está deshabilitado.');
         return api.registrar(datos);
     }
 
-    return <SesionConectadaContext.Provider value={{ usuario, estado, error, habilitado, iniciarSesion, demostracion,
+    return <SesionConectadaContext.Provider value={{ usuario, estado, error, habilitado, iniciarSesion, demostracion, localConectado,
         registroHabilitado, escriturasHabilitadas, registrar, cerrarSesion, restaurarSesion, solicitar }}>
         {children}
     </SesionConectadaContext.Provider>;

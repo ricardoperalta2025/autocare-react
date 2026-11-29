@@ -14,7 +14,7 @@ const TAMANOS = ['9', '18', '30', 'todos'];
 
 export default function Productos() {
     const catalogo = useCatalogoConectado();
-    const { usuario, demostracion } = useSesionConectada();
+    const { usuario, demostracion, localConectado } = useSesionConectada();
     const rol = usuario?.rol;
     const conectado = Boolean(catalogo);
     const vendedor = conectado && rol === 'VENDEDOR';
@@ -122,7 +122,8 @@ export default function Productos() {
                     <p className="text-body-secondary mb-0">{total} {total === 1 ? 'producto encontrado' : 'productos encontrados'}</p>
                 </div>
                 {!conectado && <Link className="btn btn-outline-dark btn-sm" to={RUTA_CATALOGO_CONECTADO}>Ir a la tienda</Link>}
-                {conectado && !demostracion && !vendedor && <Link className="tienda-regreso mb-0" to="/productos">Volver al simulador</Link>}
+                {conectado && !demostracion && !localConectado && !vendedor &&
+                    <Link className="tienda-regreso mb-0" to="/productos">Volver al simulador</Link>}
             </header>
 
             <div className="catalogo-distribucion">

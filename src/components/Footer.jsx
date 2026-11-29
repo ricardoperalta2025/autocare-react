@@ -3,11 +3,11 @@ import { RUTA_CATALOGO_CONECTADO, RUTA_CONTACTO_CONECTADO, RUTA_ORDENES_CONECTAD
 import { useSesionConectada } from '../context/sesionConectada.js';
 
 export default function Footer() {
-    const { usuario, demostracion } = useSesionConectada();
+    const { usuario, demostracion, localConectado } = useSesionConectada();
     const rutaConectada = useMatch(RUTA_CATALOGO_CONECTADO + '/*');
     const rutaBlog = useMatch('/blog/*');
     const rutaNosotros = useMatch('/nosotros');
-    const conectado = demostracion || Boolean(rutaConectada || (usuario && (rutaBlog || rutaNosotros)));
+    const conectado = demostracion || localConectado || Boolean(rutaConectada || (usuario && (rutaBlog || rutaNosotros)));
     const vendedor = conectado && usuario?.rol === 'VENDEDOR';
     const productos = conectado ? RUTA_CATALOGO_CONECTADO : '/productos';
 

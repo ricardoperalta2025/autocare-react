@@ -14,7 +14,8 @@ export function crearClienteAuth({ habilitado = pruebaAuthActiva() } = {}) {
     }
 
     return {
-        registrar: ({ nombre, correo, contrasena }) => publicar('registro', { nombre, correo, contrasena }, 201),
+        registrar: ({ nombre, apellido, correo, contrasena }) =>
+            publicar('registro', { nombre, apellido, correo, contrasena }, 201),
         iniciarSesion: ({ correo, contrasena }) => publicar('login', { correo, contrasena }, 200),
         consultarIdentidad: (token) => obtenerJsonApi('/auth/me', {
             cache: 'no-store', estadoEsperado: 200, cabeceras: cabeceraBearer(token)

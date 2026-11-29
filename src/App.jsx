@@ -66,7 +66,8 @@ const PAGINAS_ADMIN = [
 ];
 
 function App() {
-    const { demostracion, escriturasHabilitadas } = useSesionConectada();
+    const { demostracion, localConectado, escriturasHabilitadas } = useSesionConectada();
+    const tiendaConectada = demostracion || localConectado;
     const clienteAdmin = useMemo(() => demostracion
         ? crearAdminCatalogoApi({ habilitada: escriturasHabilitadas }, { soloTemporales: false })
         : undefined, [demostracion, escriturasHabilitadas]);
@@ -80,7 +81,7 @@ function App() {
 
                 <Routes>
 
-                    {!demostracion && <>
+                    {!tiendaConectada && <>
                         <Route path="/" element={<Index />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
@@ -127,7 +128,7 @@ function App() {
                             element={<RutaConectada roles={ROLES_TIENDA} porUsuario><CompraConectada /></RutaConectada>} />
                     </Route>
 
-                    {!demostracion && <>
+                    {!tiendaConectada && <>
                         <Route path="/carrito" element={<Carrito />} />
                         <Route path="/checkout" element={<Checkout />} />
                         <Route path="/pago" element={<Pago />} />
@@ -151,12 +152,12 @@ function App() {
                                 element={<Pagina conectado cliente={clienteAdmin} />} />
                         ))}
                     </Route>
-                    {!demostracion && <>
+                    {!tiendaConectada && <>
                         <Route path="/perfil" element={<Perfil />} />
                         <Route path="/categorias" element={<Categorias />} />
                         <Route path="/ofertas" element={<Ofertas />} />
                     </>}
-                    {demostracion && <Route path="*" element={<Navigate to={RUTA_CATALOGO_CONECTADO} replace />} />}
+                    {tiendaConectada && <Route path="*" element={<Navigate to={RUTA_CATALOGO_CONECTADO} replace />} />}
 
 
                 </Routes>

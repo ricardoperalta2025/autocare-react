@@ -70,12 +70,22 @@ test('ADMIN · consulta y edita clientes y revisa su historial', async ({ page }
     await page.getByLabel('Contraseña', { exact: true }).fill(CLAVE_FICTICIA);
     await page.getByRole('button', { name: 'Crear usuario' }).click();
 
-    await page.getByRole('row', { name: /Ana Temporal/ }).getByRole('link', { name: 'Editar' }).click();
+    await page.getByRole('row', { name: /Ana Temporal/ }).getByRole('link', { name: 'Ver detalle' }).click();
+    await expect(page.getByRole('heading', { name: 'Ana Temporal', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Editar cliente' }).click();
+    const nombre = page.getByLabel('Nombre', { exact: true });
+    const apellido = page.getByLabel('Apellido', { exact: true });
+    await expect(nombre).toHaveValue('Ana');
+    await expect(apellido).toHaveValue('Temporal');
+    await nombre.fill('Ana María');
     await page.locator('input[name="comuna"]').fill('Ñuñoa');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
-    await expect(page.getByText('Ñuñoa', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ana María Temporal', exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Ñuñoa', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Editar cliente' }).click();
+    await expect(nombre).toHaveValue('Ana María');
+    await expect(apellido).toHaveValue('Temporal');
 });
 
 test('ADMIN · despacha órdenes y resuelve incidencias desde sus listados', async ({ page }, testInfo) => {

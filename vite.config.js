@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, normalizePath } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { ENVIO_ORDENES_HABILITADO, RUTA_API_ORDENES } from './src/services/ordenesConfiguracion.js'
-import { AUTH_CONECTADA_HABILITADA, RUTAS_POST_AUTH } from './src/services/authConfiguracion.js'
+import { AUTH_CONECTADA_HABILITADA, RUTA_API_LOGIN, RUTAS_POST_AUTH } from './src/services/authConfiguracion.js'
 import { cargarConfiguracionAdmin, esRegistroTemporal } from './src/services/adminCatalogoConfiguracion.js'
 
 const backendLocal = 'http://127.0.0.1:8080'
@@ -22,17 +22,19 @@ async function comprobarRegistroTemporal(url, recurso, id) {
 export default defineConfig(({ command, isPreview, mode }) => {
   const desarrollo = command === 'serve' && !isPreview
   const railway = command === 'build' && mode === 'railway'
+  const localConectado = !railway && mode !== 'simulador'
   const modoPrueba = ENVIO_ORDENES_HABILITADO && desarrollo
   const pruebaAuth = AUTH_CONECTADA_HABILITADA && desarrollo
   const admin = cargarConfiguracionAdmin(process.env, desarrollo)
   const pruebaGestion = desarrollo && process.env.AUTOCARE_GESTION_PRUEBA === '1'
   return {
     plugins: [react()],
-    resolve: railway ? { alias: [{
+    resolve: railway || localConectado ? { alias: [{
       find: /^(?:.*\/)?usuarios\.json$/,
       replacement: normalizePath(fileURLToPath(new URL('./src/data/usuarios.railway.json', import.meta.url))),
     }] } : undefined,
     define: { __AUTOCARE_RAILWAY__: JSON.stringify(railway),
+      __AUTOCARE_LOCAL_CONECTADO__: JSON.stringify(localConectado),
       __AUTOCARE_PRUEBA_ORDENES__: JSON.stringify(modoPrueba), __AUTOCARE_PRUEBA_AUTH__: JSON.stringify(pruebaAuth),
       __AUTOCARE_PRUEBA_ADMIN__: JSON.stringify(admin), __AUTOCARE_PRUEBA_GESTION__: JSON.stringify(pruebaGestion) },
     server: {
@@ -47,7 +49,8 @@ export default defineConfig(({ command, isPreview, mode }) => {
             const esRutaOrdenes = peticion.url === RUTA_API_ORDENES
             const conexionLocal = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peticion.socket?.remoteAddress)
             const esRutaAuth = RUTAS_POST_AUTH.includes(peticion.url)
-            const admitePost = conexionLocal && ((modoPrueba && esRutaOrdenes) || (pruebaAuth && esRutaAuth))
+            const loginLocal = localConectado && url === RUTA_API_LOGIN
+            const admitePost = conexionLocal && (loginLocal || (modoPrueba && esRutaOrdenes) || (pruebaAuth && esRutaAuth))
             if (method === 'POST' && admitePost) return
 
             const altaGestion = method === 'POST' && /^\/api\/v1\/(usuarios|incidencias|contacto)$/.test(url)

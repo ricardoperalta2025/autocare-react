@@ -101,14 +101,14 @@ export default function Register({ conectado = false }) {
 
         if (conectado) {
             if (!registroHabilitado) return;
-            const nombreCompleto = `${nombreLimpio} ${apellidoLimpio}`;
-            if (nombreCompleto.length > 100) {
+            if (nombreLimpio.length + apellidoLimpio.length + 1 > 100) {
                 setMensaje('El nombre completo no puede superar los 100 caracteres.');
                 return;
             }
             setProcesando(true);
             try {
-                await sesion.registrar({ nombre: nombreCompleto, correo: correoLimpio, contrasena: password });
+                await sesion.registrar({ nombre: nombreLimpio, apellido: apellidoLimpio,
+                    correo: correoLimpio, contrasena: password });
                 navigate(RUTA_LOGIN_CONECTADO, { replace: true, state: { ...state, cuentaCreada: true } });
             } catch (error) {
                 setMensaje(error.estado === 409 ? 'Ya existe una cuenta con ese correo.' :

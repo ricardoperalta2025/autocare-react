@@ -191,7 +191,7 @@ test('INVITADO · arma un carrito y debe iniciar sesión para comprar', async ({
     await expect(page.getByText('Cantidad total: 1')).toBeVisible();
 });
 
-test('INVITADO · valida confirmación de contraseña y crea una cuenta simulada', async ({ page }) => {
+test('INVITADO · se registra y edita nombre y apellido por separado', async ({ page }) => {
     await page.goto(RUTAS.registro);
     await page.getByLabel('Nombre', { exact: true }).fill('Paula');
     await page.getByLabel('Apellido', { exact: true }).fill('Demo');
@@ -203,6 +203,29 @@ test('INVITADO · valida confirmación de contraseña y crea una cuenta simulada
     await page.getByLabel('Confirmar contraseña').fill(CLAVE_FICTICIA);
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
     await expect(page.getByText(/Cuenta creada/)).toBeVisible();
+
+    await page.getByLabel('Correo electrónico').fill('paula@example.test');
+    await page.getByLabel('Contraseña', { exact: true }).fill(CLAVE_FICTICIA);
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    const navegacion = page.getByRole('navigation', { name: 'Navegación principal' });
+    await navegacion.getByRole('link', { name: 'Paula Demo', exact: true }).click();
+    const nombre = page.getByLabel('Nombre', { exact: true });
+    const apellido = page.getByLabel('Apellido', { exact: true });
+    await expect(nombre).toHaveValue('Paula');
+    await expect(apellido).toHaveValue('Demo');
+
+    await apellido.fill('Fuentes');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(navegacion.getByRole('link', { name: 'Paula Fuentes', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(nombre).toHaveValue('Paula');
+    await expect(apellido).toHaveValue('Fuentes');
+
+    await navegacion.getByRole('link', { name: 'Productos', exact: true }).click();
+    await page.getByRole('button', { name: 'Agregar ' + ACEITE + ' al carrito' }).click();
+    await navegacion.getByRole('link', { name: 'Carrito', exact: true }).click();
+    await page.getByRole('link', { name: 'Continuar al checkout' }).click();
+    await expect(page.getByLabel('Nombre completo')).toHaveValue('Paula Fuentes');
 });
 
 test('INVITADO · compra local con rechazo simulado y acceso a boleta de invitado', async ({ page, api }, testInfo) => {

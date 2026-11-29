@@ -16,10 +16,11 @@ export default function Navbar() {
     useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
     const navegar = useNavigate();
     const sesionConectada = useSesionConectada();
-    const { demostracion } = sesionConectada;
+    const { demostracion, localConectado } = sesionConectada;
     const rutaBlog = useMatch('/blog/*');
     const rutaNosotros = useMatch('/nosotros');
-    const conectado = demostracion || rutaConectada || Boolean(sesionConectada.usuario && (rutaBlog || rutaNosotros));
+    const conectado = demostracion || localConectado || rutaConectada ||
+        Boolean(sesionConectada.usuario && (rutaBlog || rutaNosotros));
     const sesion = conectado ? sesionConectada.usuario : obtenerSesion();
     const vendedor = conectado && sesion?.rol === 'VENDEDOR';
     const local = useCarrito();

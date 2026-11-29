@@ -4,6 +4,24 @@
 
 Los comandos para Playwright visual y automático, Karma y los reportes EV3 están en la [guía de verificación](e2e/README.md).
 
+## Inicio local desde VS Code
+
+El modo conectado es el predeterminado de Vite. Desde `autocare-backend` inicia Spring Boot en el puerto 8080 con la conexión MongoDB ya configurada en la terminal del backend. Para consultar Atlas, usa una URI de solo lectura autorizada y mantén la clave JWT en esa terminal.
+
+```powershell
+.\mvnw.cmd '-Dspring-boot.run.profiles=catalogo-local' '-Dspring-boot.run.arguments=--spring.data.mongodb.auto-index-creation=false' spring-boot:run
+```
+
+Desde otra terminal en `autocare-react`:
+
+```powershell
+$env:AUTOCARE_ADMIN_PRUEBA = '0'
+$env:AUTOCARE_GESTION_PRUEBA = '0'
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Abre `http://127.0.0.1:5173/`. Inicio y los accesos de la tienda llevan al catálogo de Spring Boot. Si la API no responde, el catálogo muestra un error con opción de reintentar. Para abrir el simulador, detén Vite y ejecuta `npm.cmd run dev:simulador -- --host 127.0.0.1 --port 5173 --strictPort`. Ese modo conserva sus rutas y datos de navegador.
+
 ## Autenticación conectada
 
 El catálogo de Spring Boot está disponible en `/catalogo-conectado`. Sus formularios de autenticación se encuentran en `/catalogo-conectado/login` y `/catalogo-conectado/registro`. La tienda simulada utiliza sus rutas y su sesión habituales.
@@ -12,18 +30,13 @@ React comprueba la identidad con `/api/v1/auth/me` al iniciar sesión y al recar
 
 Los carritos e intentos conectados se guardan por ID de comprador. Una compra sin confirmación se puede consultar al volver a la misma cuenta. El reintento reutiliza la clave y el cuerpo guardados. Las selecciones hechas sin iniciar sesión se pueden copiar desde el carrito mediante confirmación.
 
-### Prueba local tras la autorización
+### Inicio de sesión y registro local
 
-1. En el backend, inicia el perfil `catalogo-local` siguiendo su README. Usa las variables privadas `MONGODB_URI` y `JWT_SECRET_BASE64` en la terminal de Spring Boot.
-2. Cambia `AUTH_CONECTADA_HABILITADA` a `true` en `src/services/authConfiguracion.js` y conserva `ENVIO_ORDENES_HABILITADO = false` en `src/services/ordenesConfiguracion.js`.
-3. Desde PowerShell en el frontend, ejecuta `npm.cmd run dev -- --host 127.0.0.1`. Abre `http://127.0.0.1:5173/catalogo-conectado/login` con el puerto que imprima Vite. Usa una cuenta autorizada para comprobar el login. El registro público crea una cuenta CLIENTE en la base configurada.
-4. Comprueba el perfil, recarga la pestaña y cierra sesión. Al terminar, vuelve a poner `AUTH_CONECTADA_HABILITADA = false` y reinicia Vite.
-
-Vite permite los POST de autenticación únicamente en desarrollo y desde loopback cuando se activa su interruptor. Spring Security controla el acceso a la API y las órdenes que puede consultar cada cuenta.
+Vite permite el inicio de sesión conectado desde loopback con una cuenta existente. Spring Security controla la autenticación y los permisos. Para probar el registro, usa una base local aislada y activa temporalmente `AUTH_CONECTADA_HABILITADA` en `src/services/authConfiguracion.js`. Conserva `ENVIO_ORDENES_HABILITADO = false` para esa prueba y restaura el interruptor de autenticación al terminar.
 
 ## Administración conectada del catálogo
 
-Un usuario ADMIN entra en `/catalogo-conectado/admin`. Las tarjetas de administración consultan Spring Boot. Las rutas fuera de `/catalogo-conectado` conservan sus datos de simulación local. El enlace **Ver órdenes conectadas** abre la consulta existente de Spring Boot.
+Un usuario ADMIN entra en `/catalogo-conectado/admin`. Las tarjetas de administración consultan Spring Boot. Las rutas de simulación se recuperan al iniciar Vite con `dev:simulador`.
 
 El modo predeterminado permite consultar el catálogo desde el panel. Para autorizar escrituras se requiere el servidor de desarrollo Vite en loopback y `AUTOCARE_ADMIN_PRUEBA=1` en su terminal. Las ediciones y eliminaciones requieren además los ObjectId exactos de registros temporales recién creados. El cliente y el proxy consultan el registro vigente antes de modificarlo o eliminarlo. Un producto temporal usa un código `TEST-` y referencia una categoría de nombre `TEST-`. Las autorizaciones de ADMIN se validan en Spring Security.
 
@@ -77,7 +90,7 @@ Conecta este repositorio como un servicio Dockerfile. El build usa Node 24, `npm
 - Usa `/healthz` como healthcheck del frontend y el `PORT` asignado por Railway. Caddy reenvía `/api/v1/*` a Spring Boot y sirve `index.html` para las rutas de React Router.
 - Configura `MONGODB_URI` y `JWT_SECRET_BASE64` solamente en el backend. Sigue su README para el perfil `railway`, la base aislada `autocarepro_demo` y el healthcheck.
 - El repositorio debe publicarse con `AUTOCARE_DEMO_REGISTRO` y `AUTOCARE_DEMO_ESCRITURAS` cerrados en el backend. El frontend lee ambos valores de `GET /api/v1/configuracion` y arranca con los controles cerrados hasta obtener una respuesta válida.
-- El build `railway` reemplaza el fixture de cuentas locales por una lista vacía, inicia en el catálogo conectado y deshabilita la navegación a los módulos de simulación. El desarrollo local conserva la configuración de Vite y su fixture original.
+- El build `railway` inicia en el catálogo conectado y usa los controles de configuración de Spring Boot. El modo conectado de Vite usa los controles locales del proxy. El fixture original de cuentas se conserva en el modo explícito `simulador`.
 
 Con autorización, prueba primero catálogo, rutas directas y login de las cuentas preparadas. Después habilita el registro o las escrituras en el backend de demostración, recarga el navegador y comprueba los roles. Mantén la base original fuera del alcance del usuario de aplicación de Railway.
 

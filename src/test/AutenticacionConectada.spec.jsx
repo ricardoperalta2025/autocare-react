@@ -147,12 +147,12 @@ describe('Autenticación conectada', () => {
         expect(sessionStorage.getItem(CLAVE_SESION_CONECTADA)).toBeNull();
     });
 
-    it('registra un CLIENTE y envía únicamente los campos del DTO', async () => {
+    it('registra un CLIENTE y envía el nombre y el apellido por separado', async () => {
         const fetchSimulado = spyOn(window, 'fetch').and.resolveTo(json(USUARIO, 201));
         montar(RUTA_REGISTRO_CONECTADO);
         expect(screen.queryByRole('combobox')).toBeNull();
         escribir({
-            Nombre: 'Ana', Apellido: 'Prueba', 'Correo electrónico': USUARIO.correo,
+            Nombre: ' Ana ', Apellido: ' Prueba ', 'Correo electrónico': USUARIO.correo,
             Contraseña: CONTRASENA, 'Confirmar contraseña': CONTRASENA
         });
         fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
@@ -161,7 +161,7 @@ describe('Autenticación conectada', () => {
         const [ruta, opciones] = fetchSimulado.calls.mostRecent().args;
         expect(ruta).toBe('/api/v1/auth/registro');
         expect(JSON.parse(opciones.body)).toEqual({
-            nombre: USUARIO.nombre, correo: USUARIO.correo, contrasena: CONTRASENA
+            nombre: 'Ana', apellido: 'Prueba', correo: USUARIO.correo, contrasena: CONTRASENA
         });
         expect(opciones.headers.Authorization).toBeUndefined();
         expect(sessionStorage.getItem(CLAVE_SESION_CONECTADA)).toBeNull();

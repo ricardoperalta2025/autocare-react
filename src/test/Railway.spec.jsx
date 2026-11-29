@@ -3,8 +3,9 @@ import App from '../App.jsx';
 import { CarritoProvider } from '../context/CarritoContext.jsx';
 import SesionConectadaProvider from '../context/SesionConectadaProvider.jsx';
 import { CLAVE_SESION_CONECTADA } from '../context/sesionConectada.js';
-import { RUTA_ADMIN_CONECTADA, RUTA_CATALOGO_CONECTADO, RUTA_COMPRA_CONECTADA,
-    RUTA_LOGIN_CONECTADO, RUTA_REGISTRO_CONECTADO } from '../context/catalogo.js';
+import { RUTA_ADMIN_CONECTADA, RUTA_CARRITO_CONECTADO, RUTA_CATALOGO_CONECTADO, RUTA_COMPRA_CONECTADA,
+    RUTA_CONTACTO_CONECTADO, RUTA_INCIDENCIAS_CONECTADAS, RUTA_LOGIN_CONECTADO, RUTA_ORDENES_CONECTADAS,
+    RUTA_REGISTRO_CONECTADO } from '../context/catalogo.js';
 import { lineaCarritoConectado } from '../services/carritoService.js';
 
 const usuario = { id: '6400000000000000000000a1', nombre: 'Cuenta de prueba', correo: 'cuenta@example.test' };
@@ -18,7 +19,8 @@ const cliente = { id: usuario.id, nombre: 'Ana', apellido: 'Díaz', correo: 'ana
 const incidencia = { id: '6800000000000000000000a1', ordenId: orden.id, fecha: orden.fechaCreacion,
     asunto: 'Seguimiento de entrega', descripcion: 'Consultar itinerario', estado: 'PENDIENTE' };
 
-function montar(ruta, { rol, configuracion = { registro: false, escrituras: false }, estado, escritura, lecturas = {} } = {}) {
+function montar(ruta, { rol, configuracion = { registro: false, escrituras: false }, estado, escritura, lecturas = {},
+    localConectado = false } = {}) {
     if (rol) sessionStorage.setItem(CLAVE_SESION_CONECTADA, JSON.stringify({
         token: 'bearer-simulado', expiraEn: Date.now() + 60000
     }));
@@ -36,11 +38,13 @@ function montar(ruta, { rol, configuracion = { registro: false, escrituras: fals
         throw new Error('Ruta no prevista en la demostración simulada.');
     });
     window.history.replaceState(estado ? { usr: estado, key: 'prueba', idx: 0 } : null, '', ruta);
-    render(<SesionConectadaProvider demostracion><CarritoProvider><App /></CarritoProvider></SesionConectadaProvider>);
+    render(<SesionConectadaProvider demostracion={!localConectado} localConectado={localConectado}>
+        <CarritoProvider><App /></CarritoProvider>
+    </SesionConectadaProvider>);
     return red;
 }
 
-describe('Demostración Railway', () => {
+describe('Tienda conectada local y Railway', () => {
     let urlAnterior;
     let estadoAnterior;
     beforeEach(() => {
@@ -62,6 +66,68 @@ describe('Demostración Railway', () => {
         expect(window.location.pathname).toBe(RUTA_CATALOGO_CONECTADO);
         expect(screen.queryByRole('link', { name: 'Volver al simulador' })).toBeNull();
     });
+
+    it('conserva el catálogo de la API al pasar por Inicio, Nosotros y Blog en modo conectado local', async () => {
+        const red = montar('/', { localConectado: true });
+        expect(await screen.findByText(producto.nombre)).toBeTruthy();
+        expect(window.location.pathname).toBe(RUTA_CATALOGO_CONECTADO);
+        const nav = within(screen.getByRole('navigation', { name: 'Navegación principal' }));
+        fireEvent.click(nav.getByRole('link', { name: 'Inicio' }));
+        expect(await screen.findByText(producto.nombre)).toBeTruthy();
+        fireEvent.click(nav.getByRole('link', { name: 'Productos' }));
+        expect(window.location.pathname).toBe(RUTA_CATALOGO_CONECTADO);
+        expect(screen.queryByRole('link', { name: 'Volver al simulador' })).toBeNull();
+
+        for (const [nombre, titulo] of [['Nosotros', 'Sobre Nosotros'], ['Blog', 'Blog AutoCarePro']]) {
+            fireEvent.click(nav.getByRole('link', { name: nombre }));
+            expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
+            expect(nav.getByRole('link', { name: 'Productos' }).getAttribute('href')).toBe(RUTA_CATALOGO_CONECTADO);
+            expect(nav.getByRole('link', { name: 'Carrito' }).getAttribute('href')).toBe(RUTA_CARRITO_CONECTADO);
+            expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Formulario de contacto' })
+                .getAttribute('href')).toBe(RUTA_CONTACTO_CONECTADO);
+            fireEvent.click(nav.getByRole('link', { name: 'AutoCarePro' }));
+            expect(await screen.findByText(producto.nombre)).toBeTruthy();
+        }
+        fireEvent.click(nav.getByRole('link', { name: 'Categorías' }));
+        expect(window.location.pathname).toBe(RUTA_CATALOGO_CONECTADO + '/categorias');
+        fireEvent.click(nav.getByRole('link', { name: 'Ofertas' }));
+        expect(window.location.pathname).toBe(RUTA_CATALOGO_CONECTADO + '/ofertas');
+        fireEvent.click(nav.getByRole('link', { name: 'Contacto' }));
+        expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
+        expect(window.location.pathname).toBe(RUTA_LOGIN_CONECTADO);
+        expect(screen.getByRole('button', { name: 'Ingresar' }).disabled).toBeFalse();
+        expect(red.calls.allArgs().some(([url]) => url === '/api/v1/configuracion')).toBeFalse();
+    });
+
+    it('mantiene el registro cerrado en el modo conectado local predeterminado', async () => {
+        const red = montar(RUTA_REGISTRO_CONECTADO, { localConectado: true });
+        expect(await screen.findByText('El registro no está disponible por el momento.')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Crear cuenta' }).disabled).toBeTrue();
+        expect(red.calls.allArgs().every(([, opciones]) => opciones.method === 'GET')).toBeTrue();
+    });
+
+    for (const [rol, acceso, ruta, titulo] of [
+        ['CLIENTE', 'Mis incidencias', RUTA_INCIDENCIAS_CONECTADAS, 'Mis incidencias'],
+        ['ADMIN', 'Administración', RUTA_ADMIN_CONECTADA, 'Panel de Administración'],
+        ['VENDEDOR', 'Órdenes', RUTA_ORDENES_CONECTADAS, 'Órdenes']
+    ]) {
+        it(`conserva la sesión y las rutas de ${rol} en el modo conectado local`, async () => {
+            montar('/blog/1', { rol, localConectado: true, lecturas: {
+                '/api/v1/ordenes': [], '/api/v1/incidencias': [], '/api/v1/usuarios': []
+            } });
+            const nav = within(screen.getByRole('navigation', { name: 'Navegación principal' }));
+            if (rol === 'VENDEDOR') {
+                expect((await screen.findByRole('alert')).textContent).toContain('Tu rol no tiene permiso');
+                expect(nav.queryByRole('link', { name: 'Carrito' })).toBeNull();
+                expect(nav.queryByRole('link', { name: 'Administración' })).toBeNull();
+            } else {
+                await nav.findByRole('link', { name: usuario.nombre });
+            }
+            fireEvent.click(nav.getByRole('link', { name: acceso, exact: true }));
+            expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
+            expect(window.location.pathname).toBe(ruta);
+        });
+    }
 
     for (const [ruta, titulo] of [
         ['/nosotros', 'Sobre Nosotros'],

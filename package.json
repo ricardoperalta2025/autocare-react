@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:simulador": "vite --mode simulador",
     "build": "vite build",
     "build:railway": "vite build --mode railway --outDir dist-railway",
     "lint": "oxlint",
